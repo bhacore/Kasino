@@ -1,0 +1,20 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+      - name: Vent på den nye version
+        run: sleep 90
+      - name: Spil et spil på den rigtige server
+        run: node test/live.mjs https://kasino.bhacore.workers.dev
