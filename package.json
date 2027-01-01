@@ -1,0 +1,10 @@
+{
+  "name": "kasino",
+  "private": true,
+  "scripts": {
+    "start": "wrangler dev",
+    "test": "node test/regler.test.js && node test/bord.test.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "4.177.0" }
+}

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kasino</title>
+<meta name="theme-color" content="#0b2a50">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Kasino">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="claude:search" content="Det klassiske danske kortspil Kasino mod computeren eller med venner på afstand. Man tager kort fra bordet ved at matche, lægge sammen og bygge, laver svuppere og spiller til 21 point. Spillebord med rød, blå eller grøn dug og hvide spillekort, regler på dansk. Også kendt som Casino eller Cassino.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Outfit:wght@400;500;600&display=swap">
+<style>
+:root{--cloth:#17518f;--deep:#0b2a50;--pink:#bfe0ff;--ink:#08182d;--soft:#dfeaf6;--back:#b3122f;--sun:#ffd23f;--card:#fffdf9;--red:#d3122f;--cw:clamp(54px,16.4vw,84px)}
+:root[data-dug=red]{--cloth:#8a1a3c;--deep:#4a0c20;--pink:#ffc2cf;--ink:#25060f;--soft:#f3dfe4;--back:#1d3f8c}
+:root[data-dug=green]{--cloth:#14693f;--deep:#083a22;--pink:#c6f0d2;--ink:#05200f;--soft:#dff0e5;--back:#b3122f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:var(--cloth);color:#fff;font:16px/1.45 Outfit,system-ui,sans-serif;height:100dvh;min-height:540px;display:flex;flex-direction:column;overflow-x:clip}
+button{font:600 16px Outfit,system-ui,sans-serif;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>try{document.documentElement.dataset.dug=localStorage.getItem('kasino-dug')||'blue'}catch(e){}</script></head><body>
+
+<style>
+header{background:var(--deep);padding:8px 16px 10px}
+.bar{display:flex;align-items:center;gap:8px;max-width:900px;margin:auto}
+h1{font:400 32px/1.05 "Abril Fatface",Georgia,serif;margin:0;flex:1}
+.bar button{background:#ffffff1f;border-radius:22px;min-height:44px;padding:0 13px}
+.bar #bDug{width:44px;padding:0;flex:none;display:grid;place-items:center}
+#bDug svg{width:24px;height:24px;pointer-events:none}
+#foes{display:flex;gap:8px;max-width:900px;margin:8px auto 0}
+.p{flex:1;border-radius:12px;padding:6px 10px;background:#ffffff14;font-size:14px;line-height:1.35}
+.p.on{background:var(--pink);color:var(--ink)}
+.p b{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:16px}.p b span+span{flex:none;white-space:nowrap}
+.p .who{white-space:nowrap}.p:nth-child(3) .who,.p:has(~.p:nth-child(3)) .who{font-size:14px;padding:0 4px;line-height:22px}
+.p b span:first-child{overflow:hidden;text-overflow:ellipsis}
+</style>
+<header><div class="bar"><h1>Kasino</h1><button id="bDug" aria-label="Indstillinger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button><button id="bRules">Regler</button><button id="bNew">Nyt spil</button></div>
+<div id="foes"></div></header>
+<style>
+.h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;min-height:20px}
+#backs{display:flex;gap:8px;width:100%;max-width:900px;margin:0 auto;padding:14px 16px 0;--bw:calc(var(--cw)*.95)}
+#backs.n3{--bw:calc(var(--cw)*.62)}#backs.n2{--bw:calc(var(--cw)*.78)}#backs.n0{display:none}
+#backs>div{flex:1;display:flex;justify-content:center;gap:8px;height:calc(var(--bw)*1.42)}
+#backs.n2>div,#backs.n3>div{gap:0}#backs.n2 s+s,#backs.n3 s+s{margin-left:calc(var(--bw)*-.42)}
+#backs s{flex:none;width:var(--bw);height:100%;border-radius:8px;border:4px solid var(--card);box-shadow:0 2px 5px #0007;background:repeating-linear-gradient(45deg,#fff5 0 1.5px,#0000 1.5px 7px),repeating-linear-gradient(-45deg,#fff5 0 1.5px,#0000 1.5px 7px),var(--back)}
+#backs.n2 s,#backs.n3 s{border-width:3px;border-radius:6px}
+@media(max-height:680px){#backs{padding-top:8px;--bw:calc(var(--cw)*.68)}#backs.n2{--bw:calc(var(--cw)*.68)}}
+.chip{--a:#fffdf9;--b:var(--ink);position:absolute;z-index:3;pointer-events:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#14100a;font:600 12px/1 Outfit,sans-serif;box-shadow:0 0 0 1px #0005,0 3px 0 #0006,0 6px 10px #0007;
+background:radial-gradient(circle closest-side,var(--a) 73%,var(--b) 74% 78%,#0000 79%),repeating-conic-gradient(from -12deg,var(--b) 0 24deg,var(--a) 0 60deg)}
+.chip.u{--a:var(--sun);--b:#c0341d}
+#backs>div{position:relative}#backs .chip{right:-10px;top:50%;margin-top:-27px}
+#backs.n2 .chip,#backs.n3 .chip{right:0;top:auto;bottom:-12px}
+#mychip .chip{right:16px;top:-60px}
+#last{position:relative;z-index:5;height:34px;font-weight:600}
+#last[hidden]{display:none}
+#last span{display:block;background:var(--sun);color:var(--ink);text-align:center;line-height:24px;padding:5px 16px}
+/* den store melding ligger oven på bordet, så den ikke flytter eller skalerer kortene */
+#last.new span{position:absolute;inset:0 0 auto;font:400 30px/1.15 "Abril Fatface",Georgia,serif;padding:18px 16px;box-shadow:0 6px 14px #0006}
+</style>
+<div id="last" role="status" hidden><span></span></div>
+<div id="backs"></div>
+
+<style>
+main{flex:1;overflow-y:auto;padding:14px 16px 38px;display:flex;flex-direction:column}
+#table{flex:none;margin:auto;max-width:760px;display:flex;flex-wrap:wrap;gap:min(12px,calc(var(--cw)*.17)) min(8px,calc(var(--cw)*.12));justify-content:center;align-items:flex-end}
+.c{position:relative;width:var(--cw);height:calc(var(--cw)*1.42);background:var(--card);color:var(--ink);border-radius:8px;padding:0;box-shadow:0 2px 5px #0006;transition:transform .15s;display:block;flex:none;text-align:left}
+.c.r{color:var(--red)}
+.c i{position:absolute;left:7px;top:4px;font:400 calc(var(--cw)*.36)/1 "Abril Fatface",Georgia,serif}
+.c u{position:absolute;right:6px;bottom:calc(var(--cw)*.31);font:calc(var(--cw)*.5)/1 "Segoe UI Symbol","Noto Sans Symbols 2",serif;text-decoration:none}
+.c small{position:absolute;left:0;right:0;bottom:3px;text-align:center;font:500 clamp(10px,calc(var(--cw)*.205),13px)/1 Outfit,sans-serif;white-space:nowrap;color:var(--ink);opacity:.75}
+.can{box-shadow:0 0 0 3px #7fdcec,0 2px 6px #0006}
+.sel{box-shadow:0 0 0 4px var(--sun),0 6px 12px #0007!important;transform:translateY(-6px)}
+.b{background:none;padding:0;border-radius:10px;display:block;transition:transform .15s;padding-bottom:0}
+.b .st{display:flex}.b .c+.c{margin-left:calc(var(--cw)*-.56)}
+.b em{display:block;white-space:nowrap;font:600 clamp(10px,calc(var(--cw)*.22),14px)/1.3 Outfit,sans-serif;background:var(--pink);color:var(--ink);border-radius:8px 8px 0 0;padding:2px 6px;text-align:center}
+.b .c{border-radius:0 0 8px 8px}
+.play{animation:in .25s}
+@keyframes in{from{transform:translateY(-30px);opacity:0}}
+#foes .les{font-size:16px;padding:8px 12px 10px}.les b{align-items:center;margin-bottom:2px}.les button{background:var(--ink);color:#fff;border-radius:22px;min-height:44px;padding:0 16px;flex:none}
+.w0{--w:#ffa64d}.w1{--w:#ffb0d0}.w2{--w:#cbb8ff}.w3{--w:#9df0c4}
+.who{background:var(--w);color:#14100a;border-radius:6px;padding:0 6px;font-weight:600}
+.b em{background:var(--w)!important;color:#14100a!important}
+#empty{color:var(--pink)}
+</style>
+<main id="felt"><div id="table"></div></main>
+
+<style>
+footer{position:relative;background:var(--deep);padding:8px 16px 14px}
+footer>*{max-width:760px;margin-inline:auto}
+#msg{min-height:46px;margin-top:0;margin-bottom:6px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.35}
+#hand{display:flex;gap:10px;justify-content:center;min-height:calc(var(--cw)*1.42 + 8px);padding-top:8px}
+#hand .c{width:calc(var(--cw)*1.12);height:calc(var(--cw)*1.5)}
+#acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;min-height:48px}
+#acts button,.go{background:var(--sun);color:var(--ink);border-radius:24px;min-height:48px;padding:0 20px}
+#acts .q{background:#ffffff1f;color:#fff}
+.nb{white-space:nowrap}#me>:nth-child(even){text-align:right}
+#me[hidden]{display:none!important}
+#me{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-top:10px;color:var(--pink)}
+#me b{color:#fff}
+#me{display:grid!important;grid-template-columns:1fr auto;gap:1px 12px!important;line-height:1.35;border-radius:12px;padding:6px 10px;margin-top:0;margin-bottom:4px;font-size:16px;background:#ffffff14;transition:background .2s}
+.my #me,.my #me b{color:var(--ink)}.my #me{background:var(--pink)}
+#turn{position:absolute;left:50%;top:-32px;transform:translateX(-50%);background:#ffa64d;color:#14100a;font-weight:600;line-height:28px;padding:0 16px;border-radius:14px;box-shadow:0 2px 6px #0006;visibility:hidden;pointer-events:none;white-space:nowrap}
+.my #turn{visibility:visible;animation:turn .35s}
+@keyframes turn{from{transform:translateX(-50%) scale(.6);opacity:0}60%{transform:translateX(-50%) scale(1.12);opacity:1}}
+</style>
+<footer><div id="mychip"></div><div id="turn">Din tur</div><div id="me"></div><p id="msg" aria-live="polite"></p><div id="hand"></div><div id="acts"></div></footer>
+
+<style>
+dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);color-scheme:light;padding:20px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow-y:auto}
+dialog::backdrop{background:#000a}
+h2{font:400 32px/1.05 "Abril Fatface",Georgia,serif;margin:0 0 12px}
+h3{font:600 18px/1.3 Outfit,sans-serif;margin:18px 0 4px}
+dialog p{margin:0 0 8px}dialog ul{margin:0;padding-left:20px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:7px 4px;text-align:right;border-bottom:1px solid #0002;font-weight:400}
+td:first-child,th:first-child{text-align:left}thead th,tr.sum td{font-weight:600}
+fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:600;padding:0 0 6px}
+.seg{display:flex;gap:6px}.seg label{flex:1;position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:var(--soft);text-align:center}
+.seg input:checked+span{background:var(--cloth);color:#fff;font-weight:600}
+.seg input:focus-visible+span{outline:3px solid var(--ink)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--cloth);flex:none}
+.row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.row button{flex:1}.off{background:var(--soft);border-radius:24px;min-height:48px;padding:0 20px}
+</style>
+<dialog id="dNew"><form id="fNew"><h2>Nyt spil</h2>
+<button type="button" class="go wide" id="bVen" hidden>Spil med venner</button>
+<fieldset><legend>Modstandere</legend><div class="seg" id="sN"></div></fieldset>
+<fieldset><legend>Niveau</legend><div class="seg" id="sLv"></div></fieldset>
+<fieldset><legend>Point for flest spar</legend><div class="seg" id="sSp"></div></fieldset>
+<fieldset><legend>Point for flest kort</legend><div class="seg" id="sKo"></div></fieldset>
+<label class="chk"><input type="checkbox" id="oUd"> Svuppere udligner hinanden</label>
+<div class="row"><button type="button" class="off" id="bCancel">Fortryd</button><button class="go">Giv kort</button></div></form></dialog>
+
+<dialog id="dRules"><h2>Regler</h2>
+<div class="row" style="margin:0 0 14px"><button class="go" id="bLearn">Lær det med 7 korte øvelser</button></div>
+<p>Tag kort fra bordet, og få flest point. Den første, der når 21, vinder. Når flere det i samme spil, vinder den, der er tættest på 21.</p>
+<h3>Din tur</h3><p>Du spiller altid ét kort fra hånden. Tryk på det og på de kort på bordet, det skal bruges med, i den rækkefølge du vil:</p>
+<ul><li><b>Tag</b> kort med samme værdi, eller kort der tilsammen giver værdien. En 9 kan tage 9 og 3 + 6 på én gang. Du behøver ikke tage, selv om du kan.</li>
+<li><b>Byg</b> ved at lægge dit kort på et eller flere kort på bordet. Du skal have kortet, du bygger til, på hånden.</li>
+<li><b>Læg ud</b>, så kortet bliver liggende på bordet.</li></ul>
+<h3>Udlæg og sidsten</h3><p>Den hvide jeton ligger hos deleren og den gule hos den, der har udlægget. Den, der sidder efter deleren, har udlægget og spiller først, hver gang der er delt nye kort ud. Det skifter fra spil til spil. Når de sidste kort er delt ud, melder deleren sidsten, og en gul bjælke bliver stående resten af runden.</p>
+<h3>Særlige kort</h3>
+<ul><li>Knægt 11, dame 12, konge 13</li><li>Es er 1 eller 14</li><li>Spar 2 (lille kasino) er 2 eller 15</li><li>Ruder 10 (store kasino) er 10 eller 16</li><li>Spar 5 kan rydde hele bordet. Lægges den ud, er den en almindelig 5.</li></ul>
+<h3>Bygning</h3>
+<ul><li>Læg 2 på 7 og byg 9, hvis du har en 9. Alle med en 9 kan tage den.</li><li>En enkelt bygning kan bygges videre til en højere værdi.</li><li>Navnet og farven på bygningen viser, hvem der sidst har bygget på den.</li><li>Læg 7 på 7 og byg "mere 7", hvis du har en 7 til. Den værdi er låst.</li><li>Har du en bygning liggende, skal du tage et stik eller bygge videre på den i din næste tur. Du kan ikke starte en ny, og den skal tages, før din hånd er tom.</li></ul>
+<h3>Point</h3>
+<ul><li>Flest spar og flest kort: 1 eller 2 point. Står I lige, får ingen point.</li><li>Ruder 10: 2 point</li><li>Spar 2: 1 point</li><li>Hvert es: 1 point</li><li>Svupper, når du rydder bordet: 1 point</li><li>Sidste stik: 1 point og resten af bordet</li></ul>
+<div class="row"><button class="go" id="bOk">Luk</button></div></dialog>
+
+<style>
+.dug{display:flex;gap:10px}.dug button{flex:1;height:110px;border-radius:14px;color:#fff;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;border:4px solid #0000;background-clip:padding-box}
+.dug button[aria-pressed=true]{outline:4px solid var(--sun);outline-offset:-2px}
+</style>
+<dialog id="dDug"><h2>Indstillinger</h2><h3 style="margin-top:0">Dug</h3><div class="dug" id="dugs"></div><h3>Regnehjælp</h3><label class="chk"><input type="checkbox" id="oHelp"> Markér kort, jeg kan tage eller bygge med, vis værdier på kortene og vis tip-knappen</label><div class="row"><button class="go" id="bDugOk">Luk</button></div></dialog>
+
+<style>
+.wide{width:100%;margin-bottom:16px}
+.t{width:100%;min-height:48px;border-radius:12px;border:2px solid #0003;background:#fff;color:var(--ink);font:16px Outfit,system-ui,sans-serif;padding:0 14px}
+.t:focus{outline:3px solid var(--sun);border-color:var(--ink)}
+.two{display:flex;gap:8px;margin-top:12px}#dLob .row{position:sticky;bottom:-20px;background:var(--card);margin:8px -20px -20px;padding:12px 20px 20px}#dLob form{margin-bottom:0}.two .t{flex:1}.two .go{flex:none}
+#vK{text-transform:uppercase;letter-spacing:.12em}
+.err{color:#b3122f;font-weight:600;min-height:24px;margin:10px 0 0}
+#lK{font:400 44px/1 "Abril Fatface",Georgia,serif;letter-spacing:.08em;text-align:center;background:var(--soft);border-radius:14px;padding:16px;margin:0 0 10px}
+#lP{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:6px}
+#lP li{display:flex;align-items:center;gap:8px;min-height:44px;background:var(--soft);border-radius:12px;padding:0 6px 0 12px}
+#lP li i{flex:1;font-style:normal;opacity:.75;font-size:14px}
+#lP button{background:none;min-height:44px;min-width:44px;font-weight:500}
+[hidden]{display:none!important}
+</style>
+<dialog id="dVen"><h2 id="vT">Spil med venner</h2>
+<label><b>Dit navn</b><input class="t" id="vN" maxlength="12" autocomplete="nickname" placeholder="For eksempel Benjamin"></label>
+<div id="vO"><div class="row"><button class="go" id="bOpret">Opret et nyt spil</button></div>
+<h3>Har du fået en kode?</h3></div>
+<div class="two" id="vD"><input class="t" id="vK" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Kode" aria-label="Kode"><button class="go" id="bDeltag">Deltag</button></div>
+<p class="err" id="vE" role="alert"></p>
+<div class="row"><button class="off" id="bVenLuk">Luk</button></div></dialog>
+
+<dialog id="dLob"><h2>Venteværelse</h2><p id="lI"></p><div id="lK"></div>
+<button class="go wide" id="bDel">Del link</button>
+<ul id="lP"></ul>
+<form id="lO"><fieldset><legend>Computerspillere</legend><div class="seg" id="lB"></div></fieldset>
+<fieldset id="lLf"><legend>Computerens niveau</legend><div class="seg" id="lL"></div></fieldset>
+<fieldset><legend>Point for flest spar</legend><div class="seg" id="lS"></div></fieldset>
+<fieldset><legend>Point for flest kort</legend><div class="seg" id="lC"></div></fieldset>
+<label class="chk"><input type="checkbox" id="lU"> Svuppere udligner hinanden</label>
+<label class="chk"><input type="checkbox" id="lH"> Tillad regnehjælp og tip</label></form>
+<p id="lR"></p><p class="err" id="lE" role="alert"></p>
+<div class="row"><button class="off" id="bLobUd">Forlad</button><button class="go" id="bStart">Start spillet</button></div></dialog>
+
+<dialog id="dUd"><h2>Forlad spillet?</h2><p>Computeren spiller videre for dig. Du kan komme tilbage med det samme link, så længe de andre spiller.</p>
+<div class="row"><button class="off" id="bUd">Forlad</button><button class="go" id="bBliv">Bliv</button></div></dialog>
+
+<dialog id="dScore"><h2 id="scT"></h2><p id="scP"></p><table id="scB"></table><div class="row"><button class="off" id="bScUd" hidden>Forlad</button><button class="go" id="bNext"></button></div></dialog>
+
+<script src="engine.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='kasino-v1';
+let G,sel=null,pick=[],show=null,timer=0,hint='';
+// Øvelser: spilles på det rigtige bord, mens det igangværende spil gemmes i saved
+let les=null,ldone=false,saved=null;
+let net=null; // forbindelsen til et spil med venner; net.live = spillet er i gang
+const L1=c=>({c:[c]}),same=(m,k)=>m.keys.length===k.length&&k.every(x=>m.keys.includes(x));
+const LES=[
+ {n:'Tag et kort',t:'Tag 7 på bordet med din egen 7. Tryk på begge kort i den rækkefølge, du vil, og tryk så på Tag.',e:'Godt! Begge kort ligger nu i din bunke.',hand:[45,24],table:[L1(19),L1(3),L1(36)],ok:m=>m.type==='tag'&&same(m,[19])},
+ {n:'Læg kort sammen',t:'3 + 6 giver 9. Derfor kan din 9 tage 3, 6 og 9 på én gang. Vælg alle tre kort og din 9.',e:'Flot! Du fik fire kort i ét stik.',hand:[8,40],table:[L1(28),L1(18),L1(47),L1(24)],ok:m=>m.type==='tag'&&same(m,[28,18,47])},
+ {n:'Byg',t:'Du har en 9, men ingen 9 på bordet. Læg din 2 på 7, så de bliver til 9: vælg 2 og 7, og tryk på Byg 9.',e:'Sådan! I næste tur kan du tage bygningen med din 9, hvis Karla ikke når det først.',hand:[14,47],table:[L1(32),L1(12)],ok:m=>m.type==='byg'&&m.V===9},
+ {n:'Byg mere',t:'Der ligger en bygning på 13, og du har en konge (13). 4 + 9 giver også 13. Vælg din 4 og bordets 9, og byg mere 13.',e:'Godt! Bygningen er vokset, og nu kan ingen ændre dens værdi.',hand:[29,38,44],table:[L1(21),{c:[18,16,15],v:13,own:1},L1(22)],ok:m=>m.type==='byg'&&m.V===13},
+ {n:'Tag en bygning',t:'Nu skal bygningen hjem. Tag den med din konge. Har du selv bygget, skal bygningen tages, før din hånd er tom.',e:'Seks kort i ét stik!',hand:[38,17],table:[{c:[18,16,15,29,21],v:13,own:0,fix:true},L1(46)],ok:m=>m.type==='tag'},
+ {n:'Læg ud',t:'Her passer intet. Vælg et kort på hånden, og læg det ud på bordet.',e:'Fint. Læg helst små, almindelige kort ud, og gem spar, esser og ruder 10.',hand:[40,41],table:[L1(12),L1(24)],ok:m=>m.type==='ud'},
+ {n:'Lav en svupper',t:'Når du tager alt på bordet, er det en svupper og giver 1 point. Spar 5 kan altid gøre det: vælg den, og tryk på Ryd bordet.',e:'Svupper! Nu kan du det hele.',hand:[4,31],table:[L1(24),L1(28),L1(46)],ok:m=>m.type==='ryd'}];
+function lesson(i){clearTimeout(timer);fresh=false;if(les===null)saved=G;show=null;sel=null;pick=[];hint='';les=i;ldone=false;const l=LES[i];
+  G={opt:{...saved.opt,n:1},round:0,dealer:1,deck:[],turn:0,last:-1,phase:'play',log:'',table:l.table.map(t=>({...t})),players:[{name:'Du',hand:[...l.hand],pile:[],sv:0,score:0},{name:'Karla',hand:[50],pile:[],sv:0,score:0}]};draw()}
+function leave(){clearTimeout(timer);G=saved;saved=null;les=null;ldone=false;show=null;sel=null;pick=[];hint='';draw();next()}
+const store=()=>{if(les!==null||net)return;try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
+const slow=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const FULL=c=>['es','to','tre','fire','fem','seks','syv','otte','ni','ti','knægt','dame','konge'][c%13];
+const card=(c,cls='',at='')=>{const v=vals(c),r=rank(c),tag=!helpOn()?'':c===S5?'rydder':v.length>1?v.join(' / '):r>10?r:'';
+  const lab=['Spar','Hjerter','Ruder','Klør'][suit(c)]+' '+FULL(c),red=suit(c)===1||suit(c)===2,x=cname(c);
+  const el=at?'button':'span';
+  return`<${el} class="c ${red?'r':''} ${cls}" ${at} ${at?`aria-label="${lab}${cls.includes('sel')?', valgt':''}"`:''}><i>${x.slice(0,-2)}</i><u>${x.slice(-2)}</u>${tag?`<small>${tag}</small>`:''}</${el}>`};
+const myTurn=()=>G.phase==='play'&&G.turn===0&&!show&&(!net||net.open&&!net.wait);
+
+// mulige bygninger med de valgte kort; en bygning med samme værdi på bordet kommer selv med
+function builds(){const o=new Map(buildVals(G,0,sel,pick).map(V=>[V,pick]));
+  for(const t of G.table)if(t.v&&!pick.includes(t.c[0])){const ks=[...pick,t.c[0]];if(buildVals(G,0,sel,ks).includes(t.v))o.set(t.v,ks)}
+  return o}
+// regnehjælp: spillerens eget valg; G.opt.help===false slår den fra for hele spillet
+let help=true;try{help=localStorage.getItem('kasino-hjaelp')!=='0'}catch(e){}
+const helpOn=()=>les!==null||(help&&G.opt.help!==false);
+let memo={},memoFor='';
+function sets(h){const k=JSON.stringify([G.table,G.players[0].hand]);if(k!==memoFor){memo={};memoFor=k}return memo[h]||(memo[h]=legalSets(G,0,h))}
+// kort på bordet, som stadig kan bruges sammen med h og de kort i keys, der allerede er valgt
+function usable(h,keys){const s=new Set,it=G.table.slice(0,MAXT),L=sets(h);let pm=0,u=0;it.forEach((t,i)=>{if(keys.includes(t.c[0]))pm|=1<<i});
+  for(let m=1;m<L.length;m++)if(L[m]&&(m&pm)===pm)u|=m;
+  it.forEach((t,i)=>{if(u>>i&1)s.add(t.c[0])});return s}
+// uden valgt håndkort: det, som mindst ét håndkort kan bruge sammen med valget
+const open=keys=>{const s=new Set;for(const c of sel===null?G.players[0].hand:[sel])usable(c,keys).forEach(k=>s.add(k));return s};
+const reach=()=>(sel===null&&!pick.length)||!helpOn()?new Set:open(pick);
+
+const svup=n=>n?`, <span class="nb">${n} svupper${n>1?'e':''}</span>`:'';
+let fresh=false; // sidsten er lige meldt
+// gør kortene på bordet mindre, indtil alle er synlige uden at rulle
+function fit(){const t=$('table'),m=$('felt');t.style.removeProperty('--cw');let w=t.querySelector('.c')?.offsetWidth;
+  if(!w)return;while(m.scrollHeight>m.clientHeight&&w>26)t.style.setProperty('--cw',--w+'px')}
+new ResizeObserver(fit).observe($('felt')); // mål igen, hver gang bordet skifter størrelse
+function draw(){
+  const lead=(G.dealer+1)%G.players.length,last=les===null&&G.phase==='play'&&!G.deck.length;
+  $('last').hidden=!last;$('last').className=fresh?'new':'';
+  if(last)$('last').firstChild.textContent=fresh?(G.dealer?G.players[G.dealer].name+' melder':'Du melder')+' sidsten!':'Sidsten: de sidste kort er delt ud';
+  const lit=myTurn()?reach():new Set,on=show?show.keys:pick;
+  if(les!==null)$('foes').innerHTML=`<div class="p on les"><b><span>${les+1} af ${LES.length}: ${LES[les].n}</span><button id="bLeave">Afslut</button></b>${ldone?LES[les].e:LES[les].t}</div>`;
+  else $('foes').innerHTML=G.players.slice(1).map((q,i)=>`<div class="p ${G.phase==='play'&&G.turn===i+1?'on':''}"><b><span class="who w${i+1}">${q.name}</span><span>${q.score} p</span></b><div class="h"><span>${q.pile.length} taget${svup(q.sv)}</span>${q.auto||q.off!=null?`<span class="nb">${q.auto?'computer':'væk'}</span>`:''}</div></div>`).join('');
+  const chip=i=>i===G.dealer?'<span class="chip">Deler</span>':i===lead?'<span class="chip u">Udlæg</span>':'';
+  $('mychip').innerHTML=les===null?chip(0):'';
+  $('backs').className='n'+(les===null?G.opt.n:0);
+  $('backs').innerHTML=G.players.slice(1).map((q,i)=>{const n=q.hand.length-(show&&G.turn===i+1?1:0);return`<div role="img" aria-label="${q.name} har ${n} kort på hånden${i+1===G.dealer?' og er deler':i+1===lead?' og har udlægget':''}">${'<s></s>'.repeat(n)}${chip(i+1)}</div>`}).join('');
+  $('table').innerHTML=G.table.map(t=>{const k=t.c[0],cl=(on.includes(k)?'sel':lit.has(k)?'can':'');
+    return t.v?`<button class="b w${t.own} ${cl}" data-t="${k}" aria-label="${t.own?G.players[t.own].name+'s':'Din'} bygning på ${t.v}, ${t.c.map(cname).join(' ')}"><em>${G.players[t.own].name}: ${t.fix?'mere ':''}${t.v}</em><span class="st">${t.c.map(c=>card(c)).join('')}</span></button>`:card(k,cl,`data-t="${k}"`)}).join('')
+    +(show?card(show.h,'sel play','disabled'):'')||'<span id="empty">Bordet er tomt</span>';
+  $('hand').innerHTML=G.players[0].hand.filter(c=>!show||c!==show.h||G.turn).map(c=>card(c,c===sel?'sel':myTurn()&&sel===null&&pick.length&&helpOn()&&usable(c,pick).size?'can':'',`data-h="${c}"`)).join('');
+  const P=G.players[0];
+  document.querySelector('footer').classList.toggle('my',myTurn());
+  $('me').hidden=les!==null;$('me').innerHTML=les!==null?'':`<span><span class="who w0">Du</span></span><span><b>${P.score}</b> af 21 p</span><span>${P.pile.length} taget${svup(P.sv)}</span><span>${G.deck.length?G.deck.length+' i bunken':'<b>Sidsten</b>'}</span>`;
+  let a='',msg=show?show.text:G.log;
+  if(G.round===1&&msg==='Du begynder.')msg+=' Vælg et kort på hånden.';
+  if(myTurn()){
+    const own=mine(G,0);
+    if(sel===null&&pick.length){msg=!helpOn()||G.players[0].hand.some(c=>usable(c,pick).size)?'Vælg nu et kort på hånden.':'Ingen af dine kort kan bruges til det valg.';a='<button class="q" data-a="clear">Nulstil valg</button>'}
+    else if(sel===null){if(les===null)a=(!net&&G.round===1&&G.players[0].hand.length===4&&G.deck.length>=52-4*(G.players.length+1)?'<button data-a="learn">Lær at spille</button>':'')+(helpOn()?'<button class="q" data-a="hint">Giv mig et tip</button>':'');else msg=hint||'Vælg kort på bordet og på hånden.';if(own&&les===null)msg+=` Husk din bygning på ${own.v}.`}
+    else{
+      const mk=(type,V)=>({h:sel,type,keys:pick,V});
+      if(!pick.length){
+        const no=why(G,0,mk('ud'));msg=no||(lit.size||!helpOn()?'Vælg kort på bordet, eller læg kortet ud.':'Kortet kan ikke tage eller bygge noget. Læg det ud, eller vælg et andet.');
+        if(sel===S5&&G.table.length)a+='<button data-a="ryd">Ryd bordet</button>';
+        if(!no)a+=`<button ${sel===S5&&G.table.length?'class="q"':''} data-a="ud">Læg ud</button>`;
+      }else{
+        const no=why(G,0,mk('tag')),bm=builds(),bv=[...bm.keys()].sort((x,y)=>x-y);
+        if(!no)a+=`<button data-a="tag">${pick.length===G.table.length?'Tag alt, svupper!':'Tag'}</button>`;
+        a+=bv.map(V=>`<button ${no?'':'class="q"'} data-a="byg" data-v="${V}">Byg ${isMore(G,{...mk('byg',V),keys:bm.get(V)})?'mere ':''}${V}</button>`).join('');
+        const eq=[...new Set([...(no?[]:[calc(G,mk('tag'))]),...bv.map(V=>calc(G,{...mk('byg',V),keys:bm.get(V)}))].filter(x=>x))];
+        msg=!no||bv.length?(hint||helpOn()&&eq.join(' eller ')||'Hvad vil du gøre?'):no;
+        if(no&&!bv.length)a='<button class="q" data-a="clear">Nulstil valg</button>'}
+    }}
+  if(net&&net.live&&!show&&G.phase==='play'){
+    const q=G.players[G.turn];
+    if(!net.open)msg='Forbindelsen røg. Prøver igen …';
+    else if(G.turn&&q.off!=null&&!q.auto){msg=`${q.name} er væk lige nu.`;if(awayFor(q)>15000)a=`<button data-a="over">Lad computeren spille for ${q.name}</button>`}}
+  if(show)a='';
+  if(ldone&&!show){msg='';a=les<LES.length-1?'<button data-a="more">Næste øvelse</button>':'<button data-a="leave">Til spillet</button>'}
+  $('msg').textContent=msg;$('acts').innerHTML=a;fit()}
+
+function run(m,ms){ // vis trækket, og udfør det bagefter
+  clearTimeout(timer);fresh=false;  show={h:m.h,keys:m.keys,text:say(G,m),m};sel=null;pick=[];hint='';draw();timer=setTimeout(done,slow?ms:ms*.8)}
+function done(){if(net)return net.go&&net.go();clearTimeout(timer);if(!show)return;const m=show.m;show=null;apply(G,m);if(les!==null){ldone=true;return draw()}store();
+  if(G.phase==='play'&&!G.deck.length&&G.players.every(q=>q.hand.length===4)){fresh=true;draw();timer=setTimeout(()=>{fresh=false;draw();next()},2200);return}
+  draw();next()}
+function next(){if(net&&net.live)return;clearTimeout(timer);fresh=false;
+  if(G.phase!=='play')return score();
+  if(G.turn)timer=setTimeout(()=>run(think(G,G.opt.lv===0),1900),700)}
+
+function score(){
+  const r=G.res,n=G.players.map(q=>q.name),d=G.phase==='done';
+  $('scT').textContent=d?(G.win[0]?n[G.win[0]]+' vinder':'Du vinder!'):'Stillingen efter spil '+G.round;
+  $('scP').textContent=(G.last>=0?`${n[G.last]} fik det sidste stik og resten af bordet.`:'')+(G.win.length>1?' I står lige over 21, så der spilles et spil mere.':'');
+  const L=[x=>`Flest spar`,x=>'Flest kort',x=>'Ruder 10',x=>'Spar 2',x=>'Esser',x=>'Svuppere',x=>'Sidste stik'];
+  $('scB').innerHTML=`<thead><tr><th></th>${n.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>`+L.map((f,i)=>`<tr><td>${f()}</td>${r.map(q=>`<td>${q.p[i]}${i===0?` (${q.spar})`:i===1?` (${q.kort})`:i===5&&q.sv!==q.p[5]?` (${q.sv})`:''}</td>`).join('')}</tr>`).join('')
+   +`<tr class="sum"><td>Dette spil</td>${r.map(q=>`<td>${q.sum}</td>`).join('')}</tr><tr class="sum"><td>I alt</td>${G.players.map(q=>`<td>${q.score}</td>`).join('')}</tr></tbody>`;
+  $('bNext').textContent=d?'Spil igen':'Næste spil';$('bNext').disabled=false;$('bScUd').hidden=!net;if(!$('dScore').open)$('dScore').showModal()}
+
+$('bNext').onclick=()=>{if(net){$('bNext').disabled=true;$('bNext').textContent='Et øjeblik …';return send({t:'naeste',n:net.n})}$('dScore').close();if(G.phase==='done')G=newGame(G.opt);else{G.dealer=(G.dealer+1)%G.players.length;deal(G)}store();draw();next()};
+const DUG=[['red','Rød','#8a1a3c'],['blue','Blå','#17518f'],['green','Grøn','#14693f']],root=document.documentElement;
+const dugs=()=>$('dugs').innerHTML=DUG.map(([k,n,c])=>`<button data-d="${k}" style="background-color:${c}" aria-pressed="${root.dataset.dug===k}">${n}</button>`).join('');
+$('oHelp').onchange=e=>{help=e.target.checked;try{localStorage.setItem('kasino-hjaelp',help?'1':'0')}catch(x){}draw()};
+$('bDug').onclick=()=>{dugs();$('oHelp').checked=help;$('dDug').showModal()};$('bDugOk').onclick=()=>$('dDug').close();
+$('dugs').onclick=e=>{const d=e.target.dataset.d;if(!d)return;root.dataset.dug=d;try{localStorage.setItem('kasino-dug',d)}catch(x){}dugs()};
+$('dScore').oncancel=e=>e.preventDefault();
+$('hand').onclick=e=>{const b=e.target.closest('[data-h]');if(!b||!myTurn())return;const c=+b.dataset.h;sel=sel===c?null:c;hint='';draw()};
+$('table').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||!myTurn())return;
+  const k=+b.dataset.t;hint='';
+  if(pick.includes(k))pick=pick.filter(x=>x!==k);
+  else if(pick.length&&helpOn()&&!open(pick).has(k)&&open([]).has(k))pick=[k]; // kan ikke kombineres: begynd forfra med det nye kort
+  else pick=[...pick,k];draw()};
+$('felt').onclick=()=>{if(show&&G.turn)done()};
+$('acts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='more')return lesson(les+1);if(a==='leave')return leave();if(a==='learn')return lesson(0);if(a==='over')return send({t:'overtag',n:net.n});
+  if(!myTurn())return;if(a==='clear'){sel=null;pick=[];hint='';return draw()}
+  if(a==='hint'){const m=think(G);sel=m.h;pick=m.type==='ryd'?[]:m.keys;hint='Tip: '+say(G,m).replace(/^Du (\S+)/,(_,v)=>({tager:'tag',bygger:'byg',lægger:'læg',rydder:'ryd'}[v]||v)).replace(' og bygger',' og byg');draw();$('msg').textContent=hint;return}
+  const m={h:sel,type:a,keys:a==='ryd'?G.table.map(t=>t.c[0]):a==='ud'?[]:a==='byg'?builds().get(+b.dataset.v)||pick:pick,V:+b.dataset.v||undefined};
+  if(why(G,0,m))return;
+  if(les!==null&&!LES[les].ok(m)){sel=null;pick=[];hint='Det må du gerne, men prøv det, øvelsen beder om.';return draw()}
+  if(net){if(!send({t:'traek',n:net.n,m}))return;
+    clearTimeout(timer);net.wait=true;net.t0=Date.now();show={h:m.h,keys:m.keys,text:say(G,m),m};sel=null;pick=[];hint='';return draw()}
+  run(m,650)};
+$('foes').onclick=e=>{if(e.target.id==='bLeave')leave()};
+$('bLearn').onclick=()=>{$('dRules').close();lesson(0)};
+$('bRules').onclick=()=>{$('bLearn').hidden=!!net;$('dRules').showModal()};$('bOk').onclick=()=>$('dRules').close();
+const seg=(id,name,l,v)=>$(id).innerHTML=l.map(([x,t])=>`<label><input type="radio" name="${name}" id="${name}${x}" value="${x}" ${x===v?'checked':''}><span>${t}</span></label>`).join('');
+$('bNew').onclick=()=>{if(net)return $('dUd').showModal();if(les!==null)leave();const o=G.opt;seg('sN','n',[[1,'1'],[2,'2'],[3,'3']],o.n);seg('sLv','lv',[[0,'Let'],[1,'Øvet']],o.lv);seg('sSp','sp',[[1,'1'],[2,'2']],o.sp);seg('sKo','ko',[[1,'1'],[2,'2']],o.ko);$('oUd').checked=o.cancel;$('dNew').showModal()};
+$('bCancel').onclick=()=>$('dNew').close();
+$('fNew').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);clearTimeout(timer);show=null;sel=null;pick=[];hint='';
+  les=null;saved=null;ldone=false;G=newGame({n:+f.get('n'),lv:+f.get('lv'),sp:+f.get('sp'),ko:+f.get('ko'),cancel:$('oUd').checked});$('dNew').close();store();draw();next()};
+// ---------- Spil med venner ----------
+// Adressen på serveren, når siden ligger et andet sted end serveren selv (fx på github.io). Tom = ikke sat op endnu.
+const SERVER='';
+const SRV=window.claude||!/^https?:$/.test(location.protocol)?'':/\.github\.io$/.test(location.hostname)?SERVER:location.origin;
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+let myId=ls.get('kasino-id');if(!myId){myId=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');ls.set('kasino-id',myId)}
+const awayFor=q=>q.off+(Date.now()-net.at);
+const FEJL={'findes ikke':'Spillet findes ikke længere. Tjek koden.',igang:'Spillet er allerede i gang.',fuldt:'Der er ikke plads til flere.'};
+const plain=t=>String(t).replace(/[<>&"'`]/g,''); // navne fra andre må aldrig blive til kode
+function send(b){if(!net||!net.ws||net.ws.readyState!==1)return false;net.ws.send(JSON.stringify(b));return true}
+
+function join(kode,navn){ // går ind i et rum; det lokale spil gemmes imens
+  if(les!==null)leave();clearTimeout(timer);show=null;sel=null;pick=[];hint='';fresh=false;
+  saved=G;net={kode,navn,q:[],n:-1,tries:0,open:false,live:false,wait:false};
+  ls.set('kasino-navn',navn);ls.set('kasino-rum',JSON.stringify({kode,navn,t:Date.now()}));dial()}
+function dial(){
+  const me=net,ws=me.ws=new WebSocket(SRV.replace(/^http/,'ws')+'/rum/'+me.kode);clearTimeout(me.re);me.pong=Date.now();
+  ws.onopen=()=>{if(net===me&&me.ws===ws)ws.send(JSON.stringify({t:'hej',id:myId,navn:me.navn}))};
+  ws.onmessage=e=>{if(net!==me||me.ws!==ws)return;me.pong=Date.now();if(e.data==='pong')return;
+    let v;try{v=JSON.parse(e.data)}catch(x){return}
+    if(v.t==='rum')return got(v);
+    if(FEJL[v.f])return quit(FEJL[v.f]);
+    if(me.wait){me.wait=false;show=null;draw()}};
+  ws.onclose=e=>{if(net!==me||me.ws!==ws)return;
+    if(e.code===4001)return quit('Spillet er åbnet et andet sted.');
+    if(e.code===4003)return quit('Du er taget ud af spillet.');
+    if(e.code===4004)return quit('Spillet er udløbet.');
+    me.open=false;if(me.wait){me.wait=false;show=null}
+    if(me.live)draw();else if(!me.seen&&me.tries>3)return quit('Kunne ikke få forbindelse. Prøv igen om lidt.');
+    me.re=setTimeout(()=>{if(net===me)dial()},Math.min(8000,400*2**me.tries++))}}
+setInterval(()=>{if(!net||!net.ws)return;
+  if(net.ws.readyState===1){if(Date.now()-net.pong>45000)return redial();net.ws.send('ping')}
+  if(net.live&&!show&&G.players.some(q=>q.off!=null))draw()},5000);
+function redial(){const w=net.ws;clearTimeout(net.re);net.open=false;net.wait=false;net.ws=null;try{w&&w.close()}catch(e){}dial()}
+document.addEventListener('visibilitychange',()=>{ // telefonen har været låst, eller man har været i en anden app
+  if(document.hidden||!net)return;const me=net,ws=me.ws,t=Date.now();
+  if(!ws||ws.readyState>1)return redial();
+  if(ws.readyState===1){ws.send('ping');setTimeout(()=>{if(net===me&&me.ws===ws&&me.pong<t)redial()},2500)}});
+
+function quit(msg){ // tilbage til spillet mod computeren
+  const w=net&&net.ws;if(net){clearTimeout(net.re);clearTimeout(net.tf)}clearTimeout(timer);
+  net=null;try{w&&w.close()}catch(e){}ls.set('kasino-rum',null);
+  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+  for(const d of['dLob','dScore','dUd','dVen'])if($(d).open)$(d).close();
+  if(saved){G=saved;saved=null}show=null;sel=null;pick=[];hint='';fresh=false;draw();
+  if(msg)friends('',msg);else next()}
+function got(v){net.at=Date.now();net.open=true;net.tries=0;net.seen=true;
+  for(const p of v.pladser)p.navn=plain(p.navn);
+  if($('dVen').open)$('dVen').close();
+  if(v.fase==='lobby')return lobby(v);
+  if($('dLob').open)$('dLob').close();
+  v.G.players.forEach(q=>q.name=plain(q.name));
+  if(net.live&&!net.busy&&!net.q.length&&v.n===net.n){ // samme stilling: nogen kom eller gik
+    if(net.wait)return;G=v.G;return G.phase==='play'?draw():score()}
+  net.q.push(v);pump()}
+function pump(){const me=net;if(!me||me.busy||!me.q.length)return;const v=me.q.shift();
+  const later=ms=>{me.busy=true;me.go=()=>{clearTimeout(timer);me.go=null;me.busy=false;if(net===me){adopt(v);pump()}};timer=setTimeout(()=>me.go&&me.go(),ms)};
+  if(!me.live||v.n!==me.n+1||!v.m){adopt(v);return pump()}
+  if(v.m.by===0&&show)return later(Math.max(0,650-(Date.now()-me.t0))); // mit eget træk vises allerede
+  show={h:v.m.h,keys:v.m.keys,text:say(G,v.m),m:v.m};sel=null;hint='';fresh=false;draw();
+  later(me.q.length>1?250:slow?1900:1500)}
+function adopt(v){
+  G=v.G;net.n=v.n;net.live=true;net.wait=false;show=null;hint='';
+  if(!G.players[0].hand.includes(sel))sel=null;pick=pick.filter(k=>G.table.some(t=>t.c[0]===k));
+  if(G.phase!=='play'){fresh=false;draw();return score()}
+  if($('dScore').open)$('dScore').close();
+  clearTimeout(net.tf);fresh=!!v.m&&!G.deck.length&&G.players.every(q=>q.hand.length===4);
+  if(fresh)net.tf=setTimeout(()=>{fresh=false;draw()},2200);
+  draw()}
+
+const link=()=>location.origin+location.pathname+'#spil-'+net.kode;
+function lobby(v){
+  net.view=v;const o=v.opt,host=v.vært,P=v.pladser;if(!$('dLob').open)$('dLob').showModal();
+  $('lK').textContent=v.kode;$('lE').textContent='';
+  $('lI').textContent='Send linket eller koden til dem, du vil spille med.';
+  $('lP').innerHTML=P.map((p,i)=>`<li><span class="who w${i}">${p.navn}</span><i>${[p.mig?'dig':'',p.vært?'vært':'',p.on?'':'væk'].filter(x=>x).join(', ')}</i>${host&&!p.mig?`<button data-i="${i}" aria-label="Fjern ${p.navn}">Fjern</button>`:''}</li>`).join('')
+    +['Karla','Viggo','Asta'].filter(x=>!P.some(p=>p.navn===x)).slice(0,o.bots).map((x,i)=>`<li><span class="who w${P.length+i}">${x}</span><i>computer</i></li>`).join('');
+  $('lO').hidden=!host;$('bStart').hidden=!host;$('bStart').disabled=P.length+o.bots<2;$('bStart').style.opacity=P.length+o.bots<2?.45:1;
+  seg('lB','bots',Array.from({length:5-P.length},(_,i)=>[i,i||'Ingen']),o.bots);
+  $('lLf').hidden=!o.bots;seg('lL','blv',[[0,'Let'],[1,'Øvet']],o.lv);seg('lS','bsp',[[1,'1'],[2,'2']],o.sp);seg('lC','bko',[[1,'1'],[2,'2']],o.ko);
+  $('lU').checked=o.cancel;$('lH').checked=o.help;
+  $('lR').textContent=host?(P.length+o.bots<2?'Du kan starte, når der er mindst én mere.':''):`Venter på, at ${P.find(p=>p.vært)?.navn||'værten'} starter. Flest spar giver ${o.sp}, flest kort ${o.ko}. Svuppere ${o.cancel?'udligner':'udligner ikke'} hinanden. Regnehjælp er ${o.help?'tilladt':'slået fra'}.`}
+$('lO').onchange=()=>{const f=new FormData($('lO'));send({t:'indst',opt:{bots:+f.get('bots'),lv:+f.get('blv'),sp:+f.get('bsp'),ko:+f.get('bko'),cancel:$('lU').checked,help:$('lH').checked}})};
+$('lO').onsubmit=e=>e.preventDefault();
+$('lP').onclick=e=>{const b=e.target.closest('[data-i]');if(b)send({t:'fjern',i:+b.dataset.i})};
+$('bStart').onclick=()=>send({t:'start'});
+$('bDel').onclick=async()=>{const u=link(),b=$('bDel');
+  if(navigator.share)try{return await navigator.share({title:'Kasino',text:'Spil Kasino med mig. Koden er '+net.kode+'.',url:u})}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(u);b.textContent='Linket er kopieret'}catch(e){b.textContent=u}
+  setTimeout(()=>b.textContent='Del link',4000)};
+const bye=()=>{send({t:'forlad'});quit()};
+$('bLobUd').onclick=bye;$('bUd').onclick=bye;$('bBliv').onclick=()=>$('dUd').close();$('bScUd').onclick=()=>$('dUd').showModal();
+$('dLob').oncancel=e=>e.preventDefault();
+
+function friends(kode='',msg=''){ // navn og kode
+  $('vN').value=ls.get('kasino-navn')||'';$('vK').value=kode;$('vO').hidden=!!kode;$('vT').textContent=kode?'Deltag i spil':'Spil med venner';
+  $('vE').textContent=msg;$('bOpret').disabled=false;if(!$('dVen').open)$('dVen').showModal()}
+const needName=()=>{const n=$('vN').value.trim();if(!n){$('vE').textContent='Skriv dit navn først.';$('vN').focus()}return n};
+$('bVen').hidden=!SRV;$('bVen').onclick=()=>{$('dNew').close();friends()};
+$('bVenLuk').onclick=()=>$('dVen').close();
+$('dVen').addEventListener('close',()=>{if(!net&&location.hash)history.replaceState(null,'',location.pathname+location.search);if(!net&&!show&&les===null&&G)next()});
+$('bOpret').onclick=async()=>{const n=needName();if(!n)return;const b=$('bOpret');b.disabled=true;$('vE').textContent='';
+  try{const q=await fetch(SRV+'/ny',{method:'POST'});if(!q.ok)throw 0;join((await q.json()).kode,n)}catch(e){$('vE').textContent='Kunne ikke få forbindelse. Prøv igen om lidt.'}b.disabled=false};
+$('bDeltag').onclick=()=>{const n=needName();if(!n)return;const k=$('vK').value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{5}$/.test(k)){$('vE').textContent='Koden har 5 tegn.';return}
+  $('vE').textContent='Forbinder …';join(k,n)};
+function resume(){ // link med kode, eller et spil man var i gang med
+  if(!SRV)return false;const k=(location.hash.match(/^#spil-([A-Za-z0-9]{5})$/)||[])[1]?.toUpperCase();
+  let o=null;try{o=JSON.parse(ls.get('kasino-rum'))}catch(e){}if(o&&Date.now()-o.t>12*3600e3)o=null;
+  if(o&&(!k||k===o.kode)){join(o.kode,o.navn);return true}
+  if(k){friends(k);return true}return false}
+addEventListener('hashchange',()=>{if(!net)resume()});
+
+function start(d){G=d&&d.G;if(!G)try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!G||!G.players)G=newGame({n:1,lv:1,sp:2,ko:1,cancel:true});draw();if(!resume())next()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({G:saved||G}));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+if(!window.claude&&/^https?:$/.test(location.protocol)){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script></body></html>
