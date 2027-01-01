@@ -7,8 +7,9 @@ const nyKode = () => [...crypto.getRandomValues(new Uint32Array(5))].map(x => TE
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), fra = req.headers.get('Origin') ?? '';
-    const ok = fra === url.origin || (env.TILLADTE ?? '').split(',').includes(fra);
-    const cors = ok ? { 'Access-Control-Allow-Origin': fra, Vary: 'Origin' } : {};
+    // Fremmede sider røber sig altid med Origin. Mangler den, er det ikke en fremmed side.
+    const ok = !fra || fra === url.origin || (env.TILLADTE ?? '').split(',').includes(fra);
+    const cors = ok && fra ? { 'Access-Control-Allow-Origin': fra, Vary: 'Origin' } : {};
     if (url.pathname === '/ny' && req.method === 'POST') {
       if (!ok) return new Response('Ikke tilladt', { status: 403 });
       for (let i = 0; i < 5; i++) {

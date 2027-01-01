@@ -371,7 +371,7 @@ function dial(){
     if(e.code===4003)return quit('Du er taget ud af spillet.');
     if(e.code===4004)return quit('Spillet er udløbet.');
     me.open=false;if(me.wait){me.wait=false;show=null}
-    if(me.live)draw();else if(!me.seen&&me.tries>3)return quit('Kunne ikke få forbindelse. Prøv igen om lidt.');
+    if(me.live)draw();else if(!me.seen&&me.tries>3)return quit('Kunne ikke få forbindelse til spillet. Prøv igen om lidt.');
     me.re=setTimeout(()=>{if(net===me)dial()},Math.min(8000,400*2**me.tries++))}}
 setInterval(()=>{if(!net||!net.ws)return;
   if(net.ws.readyState===1){if(Date.now()-net.pong>45000)return redial();net.ws.send('ping')}
@@ -445,7 +445,7 @@ $('bVen').hidden=!SRV;$('bVen').onclick=()=>{$('dNew').close();friends()};
 $('bVenLuk').onclick=()=>$('dVen').close();
 $('dVen').addEventListener('close',()=>{if(!net&&location.hash)history.replaceState(null,'',location.pathname+location.search);if(!net&&!show&&les===null&&G)next()});
 $('bOpret').onclick=async()=>{const n=needName();if(!n)return;const b=$('bOpret');b.disabled=true;$('vE').textContent='';
-  try{const q=await fetch(SRV+'/ny',{method:'POST'});if(!q.ok)throw 0;join((await q.json()).kode,n)}catch(e){$('vE').textContent='Kunne ikke få forbindelse. Prøv igen om lidt.'}b.disabled=false};
+  try{const q=await fetch(SRV+'/ny',{method:'POST'});if(!q.ok)throw q.status;join((await q.json()).kode,n)}catch(e){$('vE').textContent=`Kunne ikke få forbindelse. Prøv igen om lidt. (${+e||'net'})`}b.disabled=false};
 $('bDeltag').onclick=()=>{const n=needName();if(!n)return;const k=$('vK').value.trim().toUpperCase();
   if(!/^[A-Z0-9]{5}$/.test(k)){$('vE').textContent='Koden har 5 tegn.';return}
   $('vE').textContent='Forbinder …';join(k,n)};
