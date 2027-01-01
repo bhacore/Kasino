@@ -172,7 +172,7 @@ fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:600;padding:0 0 6
 #lP button{background:none;min-height:44px;min-width:44px;font-weight:500}
 [hidden]{display:none!important}
 </style>
-<dialog id="dVen"><h2 id="vT">Spil med venner</h2>
+<dialog id="dVen"><div class="top"><h2 tabindex="-1" autofocus id="vT">Spil med venner</h2><button type="button" class="x" aria-label="Luk"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l14 14M17 3L3 17"/></svg></button></div>
 <label><b>Dit navn</b><input class="t" id="vN" maxlength="12" autocomplete="nickname" placeholder="For eksempel Benjamin"></label>
 <div id="vO"><div class="row"><button class="go" id="bOpret">Opret et nyt spil</button></div>
 <h3>Har du fået en kode?</h3></div>
@@ -180,7 +180,7 @@ fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:600;padding:0 0 6
 <p class="err" id="vE" role="alert"></p>
 <div class="row"><button class="off" id="bVenLuk">Luk</button></div></dialog>
 
-<dialog id="dLob"><h2>Venteværelse</h2><p id="lI"></p><div id="lK"></div>
+<dialog id="dLob"><div class="top"><h2 tabindex="-1" autofocus>Venteværelse</h2><button type="button" class="x" aria-label="Luk"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l14 14M17 3L3 17"/></svg></button></div><p id="lI"></p><div id="lK"></div>
 <button class="go wide" id="bDel">Del link</button>
 <ul id="lP"></ul>
 <form id="lO"><fieldset><legend>Computerspillere</legend><div class="seg" id="lB"></div></fieldset>
@@ -192,10 +192,10 @@ fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:600;padding:0 0 6
 <p id="lR"></p><p class="err" id="lE" role="alert"></p>
 <div class="row"><button class="off" id="bLobUd">Forlad</button><button class="go" id="bStart">Start spillet</button></div></dialog>
 
-<dialog id="dUd"><h2>Forlad spillet?</h2><p>Computeren spiller videre for dig. Du kan komme tilbage med det samme link, så længe de andre spiller.</p>
+<dialog id="dUd"><div class="top"><h2 tabindex="-1" autofocus>Forlad spillet?</h2><button type="button" class="x" aria-label="Luk"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l14 14M17 3L3 17"/></svg></button></div><p>Computeren spiller videre for dig. Du kan komme tilbage med det samme link, så længe de andre spiller.</p>
 <div class="row"><button class="off" id="bUd">Forlad</button><button class="go" id="bBliv">Bliv</button></div></dialog>
 
-<dialog id="dScore"><h2 id="scT"></h2><p id="scP"></p><table id="scB"></table><div class="row"><button class="off" id="bScUd" hidden>Forlad</button><button class="go" id="bNext"></button></div></dialog>
+<dialog id="dScore"><div class="top"><h2 tabindex="-1" autofocus id="scT"></h2><button type="button" class="x" aria-label="Luk"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l14 14M17 3L3 17"/></svg></button></div><p id="scP"></p><table id="scB"></table><div class="row"><button class="off" id="bScUd" hidden>Forlad</button><button class="go" id="bNext"></button></div></dialog>
 
 <script src="engine.js"></script>
 <script>
@@ -245,6 +245,7 @@ const reach=()=>(sel===null&&!pick.length)||!helpOn()?new Set:open(pick);
 
 const svup=n=>n?`, <span class="nb">${n} svupper${n>1?'e':''}</span>`:'';
 let fresh=false; // sidsten er lige meldt
+let shut=false; // stillingen er lukket med krydset; den kan åbnes igen fra bordet
 // gør kortene på bordet mindre, indtil alle er synlige uden at rulle
 function fit(){const t=$('table'),m=$('felt');t.style.removeProperty('--cw');let w=t.querySelector('.c')?.offsetWidth;
   if(!w)return;while(m.scrollHeight>m.clientHeight&&w>26)t.style.setProperty('--cw',--w+'px')}
@@ -291,6 +292,7 @@ function draw(){
     const q=G.players[G.turn];
     if(!net.open)msg='Forbindelsen røg. Prøver igen …';
     else if(G.turn&&q.off!=null&&!q.auto){msg=`${q.name} er væk lige nu.`;if(awayFor(q)>15000)a=`<button data-a="over">Lad computeren spille for ${q.name}</button>`}}
+  if(G.phase==='play')shut=false;else if(shut&&les===null)a='<button data-a="score">Se stillingen</button>';
   if(show)a='';
   if(ldone&&!show){msg='';a=les<LES.length-1?'<button data-a="more">Næste øvelse</button>':'<button data-a="leave">Til spillet</button>'}
   $('msg').textContent=msg;$('acts').innerHTML=a;fit()}
@@ -311,7 +313,7 @@ function score(){
   const L=[x=>`Flest spar`,x=>'Flest kort',x=>'Ruder 10',x=>'Spar 2',x=>'Esser',x=>'Svuppere',x=>'Sidste stik'];
   $('scB').innerHTML=`<thead><tr><th></th>${n.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>`+L.map((f,i)=>`<tr><td>${f()}</td>${r.map(q=>`<td>${q.p[i]}${i===0?` (${q.spar})`:i===1?` (${q.kort})`:i===5&&q.sv!==q.p[5]?` (${q.sv})`:''}</td>`).join('')}</tr>`).join('')
    +`<tr class="sum"><td>Dette spil</td>${r.map(q=>`<td>${q.sum}</td>`).join('')}</tr><tr class="sum"><td>I alt</td>${G.players.map(q=>`<td>${q.score}</td>`).join('')}</tr></tbody>`;
-  $('bNext').textContent=d?'Spil igen':'Næste spil';$('bNext').disabled=false;$('bScUd').hidden=!net;if(!$('dScore').open)$('dScore').showModal()}
+  $('bNext').textContent=d?'Spil igen':'Næste spil';$('bNext').disabled=false;$('bScUd').hidden=!net;if(shut)return draw();if(!$('dScore').open)$('dScore').showModal()}
 
 $('bNext').onclick=()=>{if(net){$('bNext').disabled=true;$('bNext').textContent='Et øjeblik …';return send({t:'naeste',n:net.n})}$('dScore').close();if(G.phase==='done')G=newGame(G.opt);else{G.dealer=(G.dealer+1)%G.players.length;deal(G)}store();draw();next()};
 const DUG=[['red','Rød','#8a1a3c'],['blue','Blå','#17518f'],['green','Grøn','#14693f']],root=document.documentElement;
@@ -320,7 +322,7 @@ const dugs=()=>$('dugs').innerHTML=DUG.map(([k,n,c])=>`<button data-d="${k}" sty
 $('oHelp').onchange=e=>{help=e.target.checked;try{localStorage.setItem('kasino-hjaelp',help?'1':'0')}catch(x){}draw()};
 $('bDug').onclick=()=>{dugs();$('oHelp').checked=help;$('dDug').showModal()};$('bDugOk').onclick=()=>$('dDug').close();
 $('dugs').onclick=e=>{const d=e.target.dataset.d;if(!d)return;root.dataset.dug=d;tint();try{localStorage.setItem('kasino-dug',d)}catch(x){}dugs()};
-$('dScore').oncancel=e=>e.preventDefault();
+$('dScore').oncancel=()=>{shut=true;setTimeout(draw)};
 $('hand').onclick=e=>{const b=e.target.closest('[data-h]');if(!b||!myTurn())return;const c=+b.dataset.h;sel=sel===c?null:c;hint='';draw()};
 $('table').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||!myTurn())return;
   const k=+b.dataset.t;hint='';
@@ -329,7 +331,7 @@ $('table').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||!myTurn())ret
   else pick=[...pick,k];draw()};
 $('felt').onclick=()=>{if(show&&G.turn)done()};
 $('acts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-  if(a==='more')return lesson(les+1);if(a==='leave')return leave();if(a==='learn')return lesson(0);if(a==='over')return send({t:'overtag',n:net.n});
+  if(a==='more')return lesson(les+1);if(a==='leave')return leave();if(a==='learn')return lesson(0);if(a==='score'){shut=false;return score()}if(a==='over')return send({t:'overtag',n:net.n});
   if(!myTurn())return;if(a==='clear'){sel=null;pick=[];hint='';return draw()}
   if(a==='hint'){const m=think(G);sel=m.h;pick=m.type==='ryd'?[]:m.keys;hint='Tip: '+say(G,m).replace(/^Du (\S+)/,(_,v)=>({tager:'tag',bygger:'byg',lægger:'læg',rydder:'ryd'}[v]||v)).replace(' og bygger',' og byg');draw();$('msg').textContent=hint;return}
   const m={h:sel,type:a,keys:a==='ryd'?G.table.map(t=>t.c[0]):a==='ud'?[]:a==='byg'?builds().get(+b.dataset.v)||pick:pick,V:+b.dataset.v||undefined};
@@ -341,7 +343,9 @@ $('acts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=
 $('foes').onclick=e=>{if(e.target.id==='bLeave')leave()};
 $('bLearn').onclick=()=>{$('dRules').close();lesson(0)};
 $('bRules').onclick=()=>{$('bLearn').hidden=!!net;$('dRules').showModal();$('dRules').scrollTop=0};$('bOk').onclick=()=>$('dRules').close();
-document.querySelectorAll('.x').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('.x').forEach(b=>b.onclick=()=>{const d=b.closest('dialog');
+  if(d.id==='dLob')return bye(); // at lukke venteværelset er at forlade det
+  if(d.id==='dScore')shut=true;d.close();if(shut)draw()});
 const seg=(id,name,l,v)=>$(id).innerHTML=l.map(([x,t])=>`<label><input type="radio" name="${name}" id="${name}${x}" value="${x}" ${x===v?'checked':''}><span>${t}</span></label>`).join('');
 $('bNew').onclick=()=>{if(net)return $('dUd').showModal();if(les!==null)leave();const o=G.opt;seg('sN','n',[[1,'1'],[2,'2'],[3,'3']],o.n);seg('sLv','lv',[[0,'Let'],[1,'Øvet']],o.lv);seg('sSp','sp',[[1,'1'],[2,'2']],o.sp);seg('sKo','ko',[[1,'1'],[2,'2']],o.ko);$('oUd').checked=o.cancel;$('dNew').showModal();$('dNew').scrollTop=0};
 $('bCancel').onclick=()=>$('dNew').close();
