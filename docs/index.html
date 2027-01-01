@@ -127,6 +127,15 @@ fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:600;padding:0 0 6
 .chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--cloth);flex:none}
 .row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.row button{flex:1}.off{background:var(--soft);border-radius:24px;min-height:48px;padding:0 20px}
 </style>
+<style>
+#vend{display:none;position:fixed;inset:0;z-index:20;background:var(--deep);place-content:center;justify-items:center;text-align:center;gap:6px;padding:20px}
+#vend b{font:400 32px/1.1 "Abril Fatface",Georgia,serif}#vend svg{color:var(--sun);margin-bottom:10px;animation:vend 2.4s ease-in-out infinite}
+@keyframes vend{0%,20%{transform:rotate(-90deg)}60%,100%{transform:none}}
+/* vinduer ligger over alt andet, så de gemmes, mens telefonen ligger ned */
+.side #vend{display:grid}.side dialog,.side dialog::backdrop{visibility:hidden}.side{overflow:hidden}
+</style>
+<div id="vend" role="alert"><svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="17" y="5" width="30" height="54" rx="6"/><path d="M28 51h8"/></svg><b>Vend telefonen</b><span>Kasino spilles på højkant.</span></div>
+
 <dialog id="dNew"><form id="fNew"><div class="top"><h2 tabindex="-1" autofocus>Nyt spil</h2><button type="button" class="x" aria-label="Luk"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l14 14M17 3L3 17"/></svg></button></div>
 <button type="button" class="go wide" id="bVen" hidden>Spil med venner</button>
 <fieldset><legend>Modstandere</legend><div class="seg" id="sN"></div></fieldset>
@@ -308,7 +317,8 @@ function next(){if(net&&net.live)return;clearTimeout(timer);fresh=false;
 
 function score(){
   const r=G.res,n=G.players.map(q=>q.name),d=G.phase==='done';
-  $('scT').textContent=d?(G.win[0]?n[G.win[0]]+' vinder':'Du vinder!'):'Stillingen efter spil '+G.round;
+  $('scT').textContent=d?(G.win[0]?n[G.win[0]]+' vinder':'Du vinder!'):'Efter spil '+G.round;
+  $('scT').style.fontSize=$('scT').textContent.length>15?'25px':'';
   $('scP').textContent=(G.last>=0?`${n[G.last]} fik det sidste stik og resten af bordet.`:'')+(G.win.length>1?' I står lige over 21, så der spilles et spil mere.':'');
   const L=[x=>`Flest spar`,x=>'Flest kort',x=>'Ruder 10',x=>'Spar 2',x=>'Esser',x=>'Svuppere',x=>'Sidste stik'];
   $('scB').innerHTML=`<thead><tr><th></th>${n.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>`+L.map((f,i)=>`<tr><td>${f()}</td>${r.map(q=>`<td>${q.p[i]}${i===0?` (${q.spar})`:i===1?` (${q.kort})`:i===5&&q.sv!==q.p[5]?` (${q.sv})`:''}</td>`).join('')}</tr>`).join('')
@@ -322,6 +332,12 @@ const dugs=()=>$('dugs').innerHTML=DUG.map(([k,n,c])=>`<button data-d="${k}" sty
 $('oHelp').onchange=e=>{help=e.target.checked;try{localStorage.setItem('kasino-hjaelp',help?'1':'0')}catch(x){}draw()};
 $('bDug').onclick=()=>{dugs();$('oHelp').checked=help;$('dDug').showModal()};$('bDugOk').onclick=()=>$('dDug').close();
 $('dugs').onclick=e=>{const d=e.target.dataset.d;if(!d)return;root.dataset.dug=d;tint();try{localStorage.setItem('kasino-dug',d)}catch(x){}dugs()};
+// iPhone kan ikke låse retningen (Android gør det via manifestet), så her vises et skilt i stedet.
+// screen.orientation er ikke til at stole på i iPhone-apps på hjemmeskærmen; derfor måles vinduet.
+const turned=()=>{const typing=/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)&&!/^(checkbox|radio)$/.test(document.activeElement.type);
+  const on=!typing&&innerWidth>innerHeight&&Math.min(screen.width,screen.height)<600&&matchMedia('(pointer:coarse)').matches;
+  if(on!==root.classList.contains('side')){root.classList.toggle('side',on);if(!on){scrollTo(0,0);fit()}}};
+addEventListener('resize',turned);turned();
 $('dScore').oncancel=()=>{shut=true;setTimeout(draw)};
 $('hand').onclick=e=>{const b=e.target.closest('[data-h]');if(!b||!myTurn())return;const c=+b.dataset.h;sel=sel===c?null:c;hint='';draw()};
 $('table').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||!myTurn())return;
