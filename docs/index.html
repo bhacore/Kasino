@@ -5,7 +5,6 @@
 <meta name="theme-color" content="#0b2a50">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Kasino">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -23,7 +22,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style><script>try{document.documentElement.dataset.dug=localStorage.getItem('kasino-dug')||'blue'}catch(e){}</script></head><body>
 
 <style>
-header{background:var(--deep);padding:8px 16px 10px}
+/* sticky og helt dækkende: ellers slører iOS 26 toppen af apps på hjemmeskærmen */
+header{position:sticky;top:0;z-index:6;flex:none;background:var(--deep);padding:8px 16px 10px}
 .bar{display:flex;align-items:center;gap:8px;max-width:900px;margin:auto}
 h1{font:400 32px/1.05 "Abril Fatface",Georgia,serif;margin:0;flex:1}
 .bar button{background:#ffffff1f;border-radius:22px;min-height:44px;padding:0 13px}
@@ -134,7 +134,11 @@ fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:600;padding:0 0 6
 <label class="chk"><input type="checkbox" id="oUd"> Svuppere udligner hinanden</label>
 <div class="row"><button type="button" class="off" id="bCancel">Fortryd</button><button class="go">Giv kort</button></div></form></dialog>
 
-<dialog id="dRules"><h2>Regler</h2>
+<style>
+.top{position:sticky;top:-20px;z-index:1;display:flex;align-items:center;justify-content:space-between;background:var(--card);margin:-20px -20px 4px;padding:14px 14px 10px 20px}.top h2{margin:0}
+.x{width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none}.x:focus-visible{outline-color:var(--ink)}
+</style>
+<dialog id="dRules"><div class="top"><h2>Regler</h2><button class="x" id="bRulesX" aria-label="Luk"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>
 <div class="row" style="margin:0 0 14px"><button class="go" id="bLearn">Lær det med 7 korte øvelser</button></div>
 <p>Tag kort fra bordet, og få flest point. Den første, der når 21, vinder. Når flere det i samme spil, vinder den, der er tættest på 21.</p>
 <h3>Din tur</h3><p>Du spiller altid ét kort fra hånden. Tryk på det og på de kort på bordet, det skal bruges med, i den rækkefølge du vil:</p>
@@ -313,10 +317,11 @@ function score(){
 
 $('bNext').onclick=()=>{if(net){$('bNext').disabled=true;$('bNext').textContent='Et øjeblik …';return send({t:'naeste',n:net.n})}$('dScore').close();if(G.phase==='done')G=newGame(G.opt);else{G.dealer=(G.dealer+1)%G.players.length;deal(G)}store();draw();next()};
 const DUG=[['red','Rød','#8a1a3c'],['blue','Blå','#17518f'],['green','Grøn','#14693f']],root=document.documentElement;
+const tint=()=>document.querySelector('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue('--deep').trim();tint();
 const dugs=()=>$('dugs').innerHTML=DUG.map(([k,n,c])=>`<button data-d="${k}" style="background-color:${c}" aria-pressed="${root.dataset.dug===k}">${n}</button>`).join('');
 $('oHelp').onchange=e=>{help=e.target.checked;try{localStorage.setItem('kasino-hjaelp',help?'1':'0')}catch(x){}draw()};
 $('bDug').onclick=()=>{dugs();$('oHelp').checked=help;$('dDug').showModal()};$('bDugOk').onclick=()=>$('dDug').close();
-$('dugs').onclick=e=>{const d=e.target.dataset.d;if(!d)return;root.dataset.dug=d;try{localStorage.setItem('kasino-dug',d)}catch(x){}dugs()};
+$('dugs').onclick=e=>{const d=e.target.dataset.d;if(!d)return;root.dataset.dug=d;tint();try{localStorage.setItem('kasino-dug',d)}catch(x){}dugs()};
 $('dScore').oncancel=e=>e.preventDefault();
 $('hand').onclick=e=>{const b=e.target.closest('[data-h]');if(!b||!myTurn())return;const c=+b.dataset.h;sel=sel===c?null:c;hint='';draw()};
 $('table').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||!myTurn())return;
@@ -337,7 +342,7 @@ $('acts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=
   run(m,650)};
 $('foes').onclick=e=>{if(e.target.id==='bLeave')leave()};
 $('bLearn').onclick=()=>{$('dRules').close();lesson(0)};
-$('bRules').onclick=()=>{$('bLearn').hidden=!!net;$('dRules').showModal()};$('bOk').onclick=()=>$('dRules').close();
+$('bRules').onclick=()=>{$('bLearn').hidden=!!net;$('dRules').showModal();$('dRules').scrollTop=0};$('bOk').onclick=$('bRulesX').onclick=()=>$('dRules').close();
 const seg=(id,name,l,v)=>$(id).innerHTML=l.map(([x,t])=>`<label><input type="radio" name="${name}" id="${name}${x}" value="${x}" ${x===v?'checked':''}><span>${t}</span></label>`).join('');
 $('bNew').onclick=()=>{if(net)return $('dUd').showModal();if(les!==null)leave();const o=G.opt;seg('sN','n',[[1,'1'],[2,'2'],[3,'3']],o.n);seg('sLv','lv',[[0,'Let'],[1,'Øvet']],o.lv);seg('sSp','sp',[[1,'1'],[2,'2']],o.sp);seg('sKo','ko',[[1,'1'],[2,'2']],o.ko);$('oUd').checked=o.cancel;$('dNew').showModal()};
 $('bCancel').onclick=()=>$('dNew').close();
