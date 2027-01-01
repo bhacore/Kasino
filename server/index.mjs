@@ -85,13 +85,13 @@ export class Rum extends DurableObject {
   async webSocketClose(ws) { await this.væk(ws); try { ws.close(); } catch {} }
   async webSocketError(ws) { await this.væk(ws); }
 
-  async alarm() {
+  async alarm(info) {
     const now = Date.now(); if (!this.S) return;
     if (now >= this.S.udløb) {
       for (const ws of this.ctx.getWebSockets()) this.luk(ws, 4004, 'udløbet');
       this.S = null; await this.ctx.storage.deleteAll(); return;
     }
-    let ændret = B.ur(this.S, now);
+    let ændret = B.ur(this.S, now, info?.retryCount > 0);
     for (const ws of this.ctx.getWebSockets()) { // en telefon, der er gået i dvale, lukker ikke altid pænt
       const a = ws.deserializeAttachment(); if (!a?.id) continue;
       const set = Math.max(a.fra, +(this.ctx.getWebSocketAutoResponseTimestamp(ws) ?? 0));

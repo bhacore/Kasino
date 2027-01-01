@@ -313,7 +313,7 @@ function done(){if(net)return net.go&&net.go();clearTimeout(timer);if(!show)retu
   draw();next()}
 function next(){if(net&&net.live)return;clearTimeout(timer);fresh=false;
   if(G.phase!=='play')return score();
-  if(G.turn)timer=setTimeout(()=>run(think(G,G.opt.lv===0),1900),700)}
+  if(G.turn)timer=setTimeout(()=>run(think(G,G.opt.lv),1900),700)}
 
 function score(){
   const r=G.res,n=G.players.map(q=>q.name),d=G.phase==='done';
@@ -349,7 +349,7 @@ $('felt').onclick=()=>{if(show&&G.turn)done()};
 $('acts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='more')return lesson(les+1);if(a==='leave')return leave();if(a==='learn')return lesson(0);if(a==='score'){shut=false;return score()}if(a==='over')return send({t:'overtag',n:net.n});
   if(!myTurn())return;if(a==='clear'){sel=null;pick=[];hint='';return draw()}
-  if(a==='hint'){const m=think(G);sel=m.h;pick=m.type==='ryd'?[]:m.keys;hint='Tip: '+say(G,m).replace(/^Du (\S+)/,(_,v)=>({tager:'tag',bygger:'byg',lægger:'læg',rydder:'ryd'}[v]||v)).replace(' og bygger',' og byg');draw();$('msg').textContent=hint;return}
+  if(a==='hint'){const m=think(G,net?1:2);sel=m.h;pick=m.type==='ryd'?[]:m.keys;hint='Tip: '+say(G,m).replace(/^Du (\S+)/,(_,v)=>({tager:'tag',bygger:'byg',lægger:'læg',rydder:'ryd'}[v]||v)).replace(' og bygger',' og byg');draw();$('msg').textContent=hint;return}
   const m={h:sel,type:a,keys:a==='ryd'?G.table.map(t=>t.c[0]):a==='ud'?[]:a==='byg'?builds().get(+b.dataset.v)||pick:pick,V:+b.dataset.v||undefined};
   if(why(G,0,m))return;
   if(les!==null&&!LES[les].ok(m)){sel=null;pick=[];hint='Det må du gerne, men prøv det, øvelsen beder om.';return draw()}
@@ -363,7 +363,7 @@ document.querySelectorAll('.x').forEach(b=>b.onclick=()=>{const d=b.closest('dia
   if(d.id==='dLob')return bye(); // at lukke venteværelset er at forlade det
   if(d.id==='dScore')shut=true;d.close();if(shut)draw()});
 const seg=(id,name,l,v)=>$(id).innerHTML=l.map(([x,t])=>`<label><input type="radio" name="${name}" id="${name}${x}" value="${x}" ${x===v?'checked':''}><span>${t}</span></label>`).join('');
-$('bNew').onclick=()=>{if(net)return $('dUd').showModal();if(les!==null)leave();const o=G.opt;seg('sN','n',[[1,'1'],[2,'2'],[3,'3']],o.n);seg('sLv','lv',[[0,'Let'],[1,'Øvet']],o.lv);seg('sSp','sp',[[1,'1'],[2,'2']],o.sp);seg('sKo','ko',[[1,'1'],[2,'2']],o.ko);$('oUd').checked=o.cancel;$('dNew').showModal();$('dNew').scrollTop=0};
+$('bNew').onclick=()=>{if(net)return $('dUd').showModal();if(les!==null)leave();const o=G.opt;seg('sN','n',[[1,'1'],[2,'2'],[3,'3']],o.n);seg('sLv','lv',[[0,'Let'],[1,'Øvet'],[2,'Ekspert']],o.lv);seg('sSp','sp',[[1,'1'],[2,'2']],o.sp);seg('sKo','ko',[[1,'1'],[2,'2']],o.ko);$('oUd').checked=o.cancel;$('dNew').showModal();$('dNew').scrollTop=0};
 $('bCancel').onclick=()=>$('dNew').close();
 $('fNew').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);clearTimeout(timer);show=null;sel=null;pick=[];hint='';
   les=null;saved=null;ldone=false;G=newGame({n:+f.get('n'),lv:+f.get('lv'),sp:+f.get('sp'),ko:+f.get('ko'),cancel:$('oUd').checked});$('dNew').close();store();draw();next()};
@@ -446,7 +446,7 @@ function lobby(v){
     +['Karla','Viggo','Asta'].filter(x=>!P.some(p=>p.navn===x)).slice(0,o.bots).map((x,i)=>`<li><span class="who w${P.length+i}">${x}</span><i>computer</i></li>`).join('');
   $('lO').hidden=!host;$('bStart').hidden=!host;$('bStart').disabled=P.length+o.bots<2;$('bStart').style.opacity=P.length+o.bots<2?.45:1;
   seg('lB','bots',Array.from({length:5-P.length},(_,i)=>[i,i||'Ingen']),o.bots);
-  $('lLf').hidden=!o.bots;seg('lL','blv',[[0,'Let'],[1,'Øvet']],o.lv);seg('lS','bsp',[[1,'1'],[2,'2']],o.sp);seg('lC','bko',[[1,'1'],[2,'2']],o.ko);
+  $('lLf').hidden=!o.bots;seg('lL','blv',[[0,'Let'],[1,'Øvet'],[2,'Ekspert']],o.lv);seg('lS','bsp',[[1,'1'],[2,'2']],o.sp);seg('lC','bko',[[1,'1'],[2,'2']],o.ko);
   $('lU').checked=o.cancel;$('lH').checked=o.help;
   $('lR').textContent=host?(P.length+o.bots<2?'Du kan starte, når der er mindst én mere.':''):`Venter på, at ${P.find(p=>p.vært)?.navn||'værten'} starter. Flest spar giver ${o.sp}, flest kort ${o.ko}. Svuppere ${o.cancel?'udligner':'udligner ikke'} hinanden. Regnehjælp er ${o.help?'tilladt':'slået fra'}.`}
 $('lO').onchange=()=>{const f=new FormData($('lO'));send({t:'indst',opt:{bots:+f.get('bots'),lv:+f.get('blv'),sp:+f.get('bsp'),ko:+f.get('bko'),cancel:$('lU').checked,help:$('lH').checked}})};

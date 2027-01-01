@@ -93,7 +93,7 @@ function finish(G){
   const over=ps.map(q=>q.score).filter(s=>s>=21),w=over.length?Math.min(...over):0,win=ps.map((q,i)=>i).filter(i=>w&&ps[i].score===w);
   G.phase=win.length===1?'done':'score';G.win=win}
 
-// Computerspiller
+// Computerspillere: 0 = Let (ser på, hvad den får nu), 1 = Øvet (vejer også risiko og næste tur), 2 = Ekspert (prøver trækkene af)
 const worth=c=>.1+(suit(c)===0?.25:0)+(c===D10?2:c===S2||rank(c)===1?1:0);
 const tw=t=>t.c.reduce((a,c)=>a+worth(c),0);
 function bests(table,want){ // bedste stik for hver værdi
@@ -101,7 +101,7 @@ function bests(table,want){ // bedste stik for hver værdi
   for(const V of want){const ok=cover(T,V);for(let m=1;m<T.length;m++)if(ok[m]){let w=0;for(let i=0;i<it.length;i++)if(m>>i&1)w+=W[i];if(!cut&&m===T.length-1)w+=.8;if(w>g[V])g[V]=w}}
   return g}
 const ALL=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
-function think(G,easy){
+function think(G,lv=1,prøver=150){
   const p=G.turn,P=G.players[p],tb=G.table.length>10?[...G.table].sort((a,b)=>tw(b)-tw(a)+((b.own===p)-(a.own===p))*9).slice(0,10):G.table;
   const T=sums(tb),out=[],keysOf=m=>tb.filter((t,i)=>m>>i&1).map(t=>t.c[0]);
   for(const h of P.hand){
@@ -113,7 +113,7 @@ function think(G,easy){
     if(P.hand.length>1)for(let m=1;m<T.length;m++){let k=0;for(let x=m;x;x&=x-1)k++;if(k>3)continue;const keys=keysOf(m);
       for(const V of buildVals(G,p,h,keys))out.push({h,type:'byg',keys,V,s:0,b:tb.reduce((a,t,i)=>a+(m>>i&1?tw(t):0),worth(h))})}
   }
-  if(easy){for(const m of out)m.t=m.s+(m.b||0)*.3+Math.random()*.9;return out.sort((a,b)=>b.t-a.t)[0]}
+  if(lv===0){for(const m of out)m.t=m.s+(m.b||0)*.3+Math.random()*.9;return out.sort((a,b)=>b.t-a.t)[0]}
   out.sort((a,b)=>b.s+(b.b||0)*.5-a.s-(a.b||0)*.5);
   const lay=out.filter(m=>m.type==='ud'),cand=[...out.filter(m=>m.type!=='ud').slice(0,18),...lay];
   const seen=new Set([...P.hand,...G.table.flatMap(t=>t.c),...G.players.flatMap(q=>q.pile)]),un=[...Array(52).keys()].filter(c=>!seen.has(c));
@@ -121,12 +121,54 @@ function think(G,easy){
   for(const m of cand){
     const S=m.type==='ryd'?G.table:G.table.filter(t=>m.keys.includes(t.c[0])),tbl=G.table.filter(t=>!S.includes(t)),rest=P.hand.filter(c=>c!==m.h);
     if(m.type==='ud')tbl.push({c:[m.h]});if(m.type==='byg')tbl.push({c:[...S.flatMap(t=>t.c),m.h],v:m.V,own:p,fix:isMore(G,m)});
-    let risk=0,fut=0;
+    let risk=0,fut=0;const sikre=new Set(G.table.filter(t=>t.v&&t.own!==p).map(t=>t.v)); // den, der har bygget, har også kortet
     if(tbl.length){const g=bests(tbl,ALL),all=tbl.reduce((a,t)=>a+tw(t),.8);
-      const e=un.map(c=>c===S5?all:Math.max(0,...vals(c).map(v=>g[v]))).filter(x=>x).sort((a,b)=>b-a);let q=1;
-      for(const x of e){risk+=q*pr*x;q*=1-pr}
+      const e=[...un.map(c=>[c===S5?all:Math.max(0,...vals(c).map(v=>g[v])),pr]),...[...sikre].map(v=>[g[v],1])].filter(x=>x[0]).sort((a,b)=>b[0]-a[0]);let q=1;
+      for(const [x,w] of e){risk+=q*w*x;q*=1-w}
       for(const c of rest)fut=Math.max(fut,...vals(c).map(v=>g[v]?g[v]+worth(c):0));fut*=.25+.45*q}
     m.t=m.s-risk*.85+fut*.8+Math.random()*.02}
-  return cand.sort((a,b)=>b.t-a.t)[0]}
+  cand.sort((a,b)=>b.t-a.t);return lv===2&&cand.length>1?expert(G,cand.slice(0,12),un,prøver):cand[0]}
+
+// Eksperten: uddeler de ukendte kort tilfældigt (men så det passer med bygningerne), spiller hænderne færdige
+// efter hvert muligt træk og vælger det, der i snit giver størst forspring. Modstandernes point tæller altså imod.
+function expert(G,cand,un,prøver){
+  const me=G.turn,N=G.players.length,o=G.opt,sidst=!G.deck.length,leder=(G.dealer+1)%N,sum=cand.map(()=>0);
+  const pt=c=>c===D10?2:c===S2||rank(c)===1?1:0;
+  const start=G.players.map(q=>({sp:q.pile.filter(c=>suit(c)===0).length,ko:q.pile.length,pt:q.pile.reduce((a,c)=>a+pt(c),0),sv:q.sv}));
+  const tag=(X,p,cs)=>{const q=X.q[p];for(const c of cs){q.ko++;if(suit(c)===0)q.sp++;q.pt+=pt(c)}};
+  const flyt=(X,p,h,S,V,fix)=>{ // S = det, der tages eller bygges på; V = ny bygning
+    X.h[p]=X.h[p].filter(c=>c!==h);X.turn=(p+1)%N;
+    if(!S.length){X.t.push({c:[h]});return}
+    X.t=X.t.filter(t=>!S.includes(t));const cs=S.flatMap(t=>t.c);
+    if(V)X.t.push({c:[...cs,h],v:V,own:p,fix});else{tag(X,p,cs);tag(X,p,[h]);X.last=p;if(!X.t.length)X.q[p].sv++}};
+  const grådig=X=>{const p=X.turn,H=X.h[p],egen=X.t.find(t=>t.v&&t.own===p);
+    const it=X.t.length>7?[...X.t].sort((a,b)=>(b===egen)*9-(a===egen)*9+tw(b)-tw(a)).slice(0,7):X.t,T=sums(it),W=it.map(tw),oi=egen?it.indexOf(egen):-1;
+    let best=-1,bh,bS;
+    for(const h of H){
+      if(h===S5&&X.t.length){const w=X.t.reduce((a,t)=>a+tw(t),.9);if(w>best){best=w;bh=h;bS=X.t}}
+      const gem=oi<0||H.some(c=>c!==h&&vals(c).includes(egen.v));
+      for(const V of vals(h)){const ok=cover(T,V);for(let m=1;m<ok.length;m++)if(ok[m]&&(gem||m>>oi&1)){
+        let w=worth(h);for(let i=0;i<it.length;i++)if(m>>i&1)w+=W[i];if(m===ok.length-1&&it.length===X.t.length)w+=.9;
+        if(w>best){best=w;bh=h;bS=it.filter((t,i)=>m>>i&1)}}}}
+    if(best<0){bh=H.reduce((a,c)=>worth(c)<worth(a)?c:a);bS=[]}
+    flyt(X,p,bh,bS)};
+  const kamp=(a,i,tilbage,point)=>{const x=Math.max(...a.filter((_,k)=>k!==i));return tilbage?point/(1+Math.exp(-1.7*(a[i]-x)/Math.sqrt(tilbage))):a[i]>x?point:0};
+  const værdi=X=>{
+    if(sidst&&X.last>=0){tag(X,X.last,X.t.flatMap(t=>t.c));X.q[X.last].pt++}
+    const sp=X.q.map(q=>q.sp),ko=X.q.map(q=>q.ko),ts=sidst?0:13-sp.reduce((a,b)=>a+b),tk=sidst?0:52-ko.reduce((a,b)=>a+b),cut=o.cancel?Math.min(...X.q.map(q=>q.sv)):0;
+    const u=X.q.map((q,i)=>q.pt+q.sv-cut+kamp(sp,i,ts,o.sp)+kamp(ko,i,tk,o.ko));
+    if(!sidst)u[leder]+=.15*X.t.reduce((a,t)=>a+tw(t),0);
+    const andre=u.filter((_,i)=>i!==me);return u[me]-(Math.max(...andre)+andre.reduce((a,b)=>a+b)/andre.length)/2};
+  const mere=cand.map(m=>m.type==='byg'&&isMore(G,m));
+  for(let n=0;n<prøver;n++){
+    const pulje=shuffle([...un]),hænder=G.players.map((q,i)=>{if(i===me)return q.hand;
+      const b=mine(G,i),h=[];if(b){const k=pulje.findIndex(c=>vals(c).includes(b.v));if(k>=0)h.push(...pulje.splice(k,1))}return h});
+    G.players.forEach((q,i)=>{if(i!==me)hænder[i].push(...pulje.splice(0,q.hand.length-hænder[i].length))});
+    cand.forEach((m,k)=>{
+      const X={t:G.table.slice(),h:hænder.map(h=>h.slice()),q:start.map(q=>({...q})),last:G.last,turn:me};
+      flyt(X,me,m.h,m.type==='ryd'?X.t.slice():X.t.filter(t=>m.keys.includes(t.c[0])),m.type==='byg'?m.V:0,mere[k]);
+      while(X.h[X.turn].length)grådig(X);
+      sum[k]+=værdi(X)})}
+  return cand[sum.indexOf(Math.max(...sum))]}
 
 if(typeof module!=='undefined')module.exports={vals,why,calc,isMore,newGame,deal,say,apply,think,legalSets,buildVals};

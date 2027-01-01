@@ -16,7 +16,7 @@ function spiller(navn) {
   s.send = b => s.ws.send(JSON.stringify(b)); return s;
 }
 const a = spiller('Anna'), b = spiller('Bo'); await a.ind(); await b.ind();
-a.send({ t: 'indst', opt: { bots: 1 } }); a.send({ t: 'start' }); await vent(1500); A.equal(a.v.fase, 'spil'); A.equal(b.v.G.players.length, 3);
+a.send({ t: 'indst', opt: { bots: 1, lv: 2 } }); a.send({ t: 'start' }); await vent(1500); A.equal(a.v.fase, 'spil'); A.equal(b.v.G.players.length, 3);
 console.log('spillet er i gang'); const start = Date.now(); let sidst = -1, genforbundet = false;
 while (a.v.G.phase === 'play') {
   A.ok(Date.now() - start < 300000, 'for langsomt'); A.ok(Date.now() - a.hvornår < 20000, 'serveren er gået i stå');

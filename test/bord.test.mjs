@@ -20,7 +20,7 @@ const kort = o => { const s = new Set; JSON.stringify(o, (k, v) => (k === 'hand'
 
 let træk = 0, snyd = 0, partier = 0, overtaget = 0;
 for (let g = 0; g < 60; g++) {
-  const n = 1 + g % 4, bots = n === 1 ? 1 + g % 3 : g % (5 - n), S = lav(n, { bots, sp: 1 + g % 2, lv: 1, cancel: g % 3 > 0 });
+  const n = 1 + g % 4, bots = n === 1 ? 1 + g % 3 : g % (5 - n), S = lav(n, { bots, sp: 1 + g % 2, lv: g % 3, cancel: g % 3 > 0 });
   A.equal(B.besked(S, id(0), { t: 'start' }, now), ''); const N = n + bots; let runder = 0;
   while (S.G.phase !== 'done' && runder < 40) {
     if (S.G.phase === 'score') { const q = { t: 'naeste', n: S.n }; A.equal(B.besked(S, id(n - 1), q, now), ''); A.equal(B.besked(S, id(0), q, now), 'gammel'); runder++; continue; }

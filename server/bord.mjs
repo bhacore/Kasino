@@ -64,7 +64,7 @@ export function besked(S, id, b, now) {
       const o = S.opt, q = b.opt ?? {};
       for (const k of ['sp', 'ko']) if (q[k] === 1 || q[k] === 2) o[k] = q[k];
       for (const k of ['cancel', 'help']) if (typeof q[k] === 'boolean') o[k] = q[k];
-      if (q.lv === 0 || q.lv === 1) o.lv = q.lv;
+      if ([0, 1, 2].includes(q.lv)) o.lv = q.lv;
       if (Number.isInteger(q.bots)) o.bots = Math.max(0, Math.min(q.bots, 4 - S.pladser.length));
       return '';
     }
@@ -108,9 +108,10 @@ export function besked(S, id, b, now) {
 }
 
 // Kaldes af uret. Returnerer true, hvis noget har ændret sig.
-export function ur(S, now) {
+// forsigtig = sidste forsøg gik galt, så spil et træk, der er hurtigt at regne ud.
+export function ur(S, now, forsigtig = false) {
   let ændret = false;
-  if (S.due && now >= S.due) { spil(S, E.think(structuredClone(S.G), S.opt.lv === 0), now); ændret = true; }
+  if (S.due && now >= S.due) { spil(S, E.think(structuredClone(S.G), forsigtig ? Math.min(1, S.opt.lv) : S.opt.lv, 100), now); ændret = true; }
   if (S.fase === 'lobby') {
     const v = S.pladser.find(p => p.id === S.vært);
     if (v && !v.on && now - v.off >= VÆRT && S.pladser.some(p => p.on)) { nyVært(S); ændret = true; }
